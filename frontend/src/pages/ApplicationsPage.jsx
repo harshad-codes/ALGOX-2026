@@ -26,6 +26,8 @@ export function ApplicationsPage() {
   const [uploadedDocUrl, setUploadedDocUrl] = useState('');
 
   const [loadingData, setLoadingData] = useState(true);
+  const [scholarshipsError, setScholarshipsError] = useState('');
+  const [applicationsError, setApplicationsError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitStep, setSubmitStep] = useState('');
   const [error, setError] = useState('');
@@ -33,30 +35,55 @@ export function ApplicationsPage() {
 
   const fileInputRef = useRef(null);
 
+  useEffect(() => {
+    if (initialScholarshipId) {
+      setSelectedScholarshipId(initialScholarshipId);
+    }
+  }, [initialScholarshipId]);
+
   const loadData = useCallback(async () => {
     setLoadingData(true);
     setError('');
-    try {
-      const [scholarshipList, appList] = await Promise.all([
-        scholarshipApi.getScholarships(),
-        scholarshipApi.getMyApplications(),
-      ]);
+    setScholarshipsError('');
+    setApplicationsError('');
 
-      const eligible = scholarshipList.filter((s) => s.eligible);
+    const [scholarshipsResult, applicationsResult] = await Promise.allSettled([
+      scholarshipApi.getScholarships(),
+      scholarshipApi.getMyApplications(),
+    ]);
+
+    if (scholarshipsResult.status === 'fulfilled') {
+      const eligible = scholarshipsResult.value.filter((s) => s.eligible);
       setEligibleScholarships(eligible);
-      setApplications(appList);
-
       setSelectedScholarshipId((prev) => {
         if (prev && eligible.some((s) => String(s.id) === String(prev))) {
           return prev;
         }
         return eligible.length > 0 ? String(eligible[0].id) : '';
       });
-    } catch (err) {
-      setError(extractErrorMessage(err, 'Failed to load applications data.'));
-    } finally {
-      setLoadingData(false);
+    } else {
+      setEligibleScholarships([]);
+      setScholarshipsError(
+        extractErrorMessage(
+          scholarshipsResult.reason,
+          'Failed to load eligible scholarships.'
+        )
+      );
     }
+
+    if (applicationsResult.status === 'fulfilled') {
+      setApplications(applicationsResult.value);
+    } else {
+      setApplications([]);
+      setApplicationsError(
+        extractErrorMessage(
+          applicationsResult.reason,
+          'Failed to load your applications.'
+        )
+      );
+    }
+
+    setLoadingData(false);
   }, []);
 
   useEffect(() => {
@@ -71,6 +98,14 @@ export function ApplicationsPage() {
     setSuccess('');
   };
 
+  const handleClearFile = () => {
+    setSelectedFile(null);
+    setUploadedDocUrl('');
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
   const handleSubmitApplication = async (e) => {
     e.preventDefault();
     setError('');
@@ -82,6 +117,10 @@ export function ApplicationsPage() {
     }
     if (!selectedFile && !uploadedDocUrl) {
       setError('Please upload one supporting document before submitting.');
+      return;
+    }
+    if (selectedFile && selectedFile.size === 0) {
+      setError('The selected file is empty. Please choose a valid supporting document.');
       return;
     }
 
@@ -108,9 +147,20 @@ export function ApplicationsPage() {
       }
 
       setSuccess('Application submitted successfully.');
-      const updatedApplications = await scholarshipApi.getMyApplications();
-      setApplications(updatedApplications);
+      try {
+        const updatedApplications = await scholarshipApi.getMyApplications();
+        setApplications(updatedApplications);
+        setApplicationsError('');
+      } catch (refreshErr) {
+        setApplicationsError(
+          extractErrorMessage(
+            refreshErr,
+            'Application submitted, but failed to refresh the list.'
+          )
+        );
+      }
     } catch (err) {
+      setSuccess('');
       setError(extractErrorMessage(err, 'Failed to submit application.'));
     } finally {
       setSubmitting(false);
@@ -146,12 +196,24 @@ export function ApplicationsPage() {
               <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
               Loading eligible scholarships...
             </div>
+          ) : scholarshipsError ? (
+            <div className="mt-5 space-y-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+              <p>{scholarshipsError}</p>
+              <button
+                type="button"
+                onClick={loadData}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Retry
+              </button>
+            </div>
           ) : eligibleScholarships.length === 0 ? (
             <div className="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-sm text-slate-600">
               No eligible scholarships found. Update your Student Profile to unlock scholarships.
             </div>
           ) : (
-            <form onSubmit={handleSubmitApplication} className="mt-5 space-y-5">
+            <form onSubmit={handleSubmitApplication} noValidate className="mt-5 space-y-5">
               <div>
                 <label
                   htmlFor="apply-scholarship"
@@ -201,6 +263,19 @@ export function ApplicationsPage() {
                     className="sr-only"
                   />
                 </label>
+
+                {selectedFile && !submitting && (
+                  <div className="mt-2 flex items-center justify-between text-xs text-slate-600">
+                    <span className="truncate">{selectedFile.name}</span>
+                    <button
+                      type="button"
+                      onClick={handleClearFile}
+                      className="font-medium text-rose-600 hover:underline cursor-pointer"
+                    >
+                      Clear file
+                    </button>
+                  </div>
+                )}
 
                 {uploadedDocUrl && (
                   <p className="mt-2 flex items-center gap-1.5 text-xs text-emerald-700">
@@ -256,6 +331,18 @@ export function ApplicationsPage() {
             <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-500">
               <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
               Loading your applications...
+            </div>
+          ) : applicationsError ? (
+            <div className="space-y-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+              <p>{applicationsError}</p>
+              <button
+                type="button"
+                onClick={loadData}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Retry
+              </button>
             </div>
           ) : applications.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-300 py-12 text-center">

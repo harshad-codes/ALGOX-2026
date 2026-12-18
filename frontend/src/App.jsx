@@ -22,7 +22,8 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route element={<PublicOnlyRoute />}>
-            <Route path="/login" element={<AuthPage />} />
+            <Route path="/login" element={<AuthPage initialMode="login" />} />
+            <Route path="/register" element={<AuthPage initialMode="register" />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['STUDENT']} />}>

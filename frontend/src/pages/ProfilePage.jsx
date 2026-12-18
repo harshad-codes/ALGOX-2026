@@ -18,6 +18,7 @@ const INITIAL_FORM = {
 export function ProfilePage() {
   const [form, setForm] = useState(INITIAL_FORM);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
@@ -25,8 +26,10 @@ export function ProfilePage() {
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     setError('');
     setInfo('');
+    setSuccess('');
     try {
       const data = await scholarshipApi.getProfile();
       if (!data) {
@@ -44,6 +47,7 @@ export function ProfilePage() {
         });
       }
     } catch (err) {
+      setLoadFailed(true);
       setError(extractErrorMessage(err, 'Failed to load student profile.'));
     } finally {
       setLoading(false);
@@ -64,14 +68,16 @@ export function ProfilePage() {
     setSuccess('');
     setInfo('');
 
-    const marksNum = Number(form.marks);
-    const incomeNum = Number(form.familyIncome);
+    const rawMarks = String(form.marks).trim();
+    const rawIncome = String(form.familyIncome).trim();
+    const marksNum = Number(rawMarks);
+    const incomeNum = Number(rawIncome);
 
-    if (Number.isNaN(marksNum) || marksNum < 0 || marksNum > 100) {
+    if (!rawMarks || Number.isNaN(marksNum) || marksNum < 0 || marksNum > 100) {
       setError('Marks must be a valid percentage between 0 and 100.');
       return;
     }
-    if (Number.isNaN(incomeNum) || incomeNum < 0) {
+    if (!rawIncome || Number.isNaN(incomeNum) || incomeNum < 0) {
       setError('Family income must be a valid non-negative number.');
       return;
     }
@@ -104,8 +110,8 @@ export function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             Student Profile
           </h1>
@@ -116,7 +122,7 @@ export function ProfilePage() {
 
         <Link
           to="/scholarships"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100"
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 self-start rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100 sm:self-auto"
         >
           Check Scholarships
           <ArrowRight className="h-4 w-4" />
@@ -133,8 +139,22 @@ export function ProfilePage() {
             <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
             Loading your profile...
           </div>
+        ) : loadFailed ? (
+          <div className="py-12 text-center space-y-3">
+            <p className="text-sm text-slate-600">
+              Could not load your existing profile. Please retry before making changes.
+            </p>
+            <button
+              type="button"
+              onClick={loadProfile}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+            >
+              <RefreshCw className="h-4 w-4" />
+              Retry
+            </button>
+          </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} noValidate className="space-y-5">
             <div className="flex items-center gap-2 border-b border-slate-100 pb-4">
               <UserCheck className="h-5 w-5 text-indigo-600" />
               <h2 className="text-base font-semibold text-slate-900">
