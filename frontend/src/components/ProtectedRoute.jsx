@@ -18,10 +18,22 @@ export function ProtectedRoute({ allowedRoles }) {
 }
 
 export function PublicOnlyRoute() {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, redirectPath } = useAuth();
+  const location = useLocation();
 
   if (isAuthenticated) {
-    const homeRoute = user.role === 'ADMIN' ? '/admin' : '/scholarships';
+    if (user.role === 'ADMIN') {
+      return <Navigate to="/admin" replace />;
+    }
+    const requestedPath = location.state?.from?.pathname;
+    const validFrom =
+      requestedPath &&
+      requestedPath !== '/login' &&
+      requestedPath !== '/register' &&
+      requestedPath !== '/admin'
+        ? requestedPath
+        : null;
+    const homeRoute = redirectPath || validFrom || '/scholarships';
     return <Navigate to={homeRoute} replace />;
   }
 

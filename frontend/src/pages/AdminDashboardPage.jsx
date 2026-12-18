@@ -24,6 +24,7 @@ export function AdminDashboardPage() {
   const loadApplications = useCallback(async () => {
     setLoading(true);
     setError('');
+    setSuccess('');
     try {
       const data = await scholarshipApi.getAdminApplications();
       setApplications(data);
@@ -54,19 +55,23 @@ export function AdminDashboardPage() {
 
     const remarkText = (remarks[appId] ?? '').trim();
     try {
-      await scholarshipApi.updateApplicationStatus(appId, {
+      const updated = await scholarshipApi.updateApplicationStatus(appId, {
         status,
         remark: remarkText,
       });
 
+      const nextStatus = updated?.status || status;
+      const nextRemark = updated?.remark ?? remarkText;
+
       setApplications((prev) =>
         prev.map((app) =>
           app.id === appId
-            ? { ...app, status, remark: remarkText }
+            ? { ...app, status: nextStatus, remark: nextRemark }
             : app
         )
       );
-      setSuccess(`Application #${appId} marked as ${status}.`);
+      setRemarks((prev) => ({ ...prev, [appId]: nextRemark }));
+      setSuccess(`Application #${appId} marked as ${nextStatus}.`);
     } catch (err) {
       setError(extractErrorMessage(err, `Failed to update application #${appId}.`));
     } finally {
@@ -105,6 +110,20 @@ export function AdminDashboardPage() {
           <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
             <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
             Loading all applications...
+          </div>
+        ) : error && applications.length === 0 ? (
+          <div className="py-14 text-center space-y-3">
+            <p className="text-sm font-medium text-slate-700">
+              Unable to load submitted applications.
+            </p>
+            <button
+              type="button"
+              onClick={loadApplications}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+            >
+              <RefreshCw className="h-4 w-4" />
+              Try Again
+            </button>
           </div>
         ) : applications.length === 0 ? (
           <div className="py-16 text-center">

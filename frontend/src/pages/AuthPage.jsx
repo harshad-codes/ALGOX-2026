@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { GraduationCap, Loader2, Lock, Mail, User } from 'lucide-react';
 import { scholarshipApi } from '../services';
@@ -6,8 +6,10 @@ import { useAuth } from '../context/AuthContext';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { StateBanner } from '../components/StateBanner';
 
-export function AuthPage() {
-  const [mode, setMode] = useState('login');
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function AuthPage({ initialMode = 'login' }) {
+  const [mode, setMode] = useState(initialMode);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -18,6 +20,23 @@ export function AuthPage() {
   const { setAuthSession } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
+  useEffect(() => {
+    setMode(initialMode);
+    setError('');
+  }, [initialMode]);
+
+  useEffect(() => {
+    try {
+      const expiredMsg = sessionStorage.getItem('auth_expired_msg');
+      if (expiredMsg) {
+        sessionStorage.removeItem('auth_expired_msg');
+        setError(expiredMsg);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const switchMode = (nextMode) => {
     setMode(nextMode);
@@ -50,8 +69,16 @@ export function AuthPage() {
       setError('Full name is required.');
       return;
     }
-    if (!trimmedEmail || !password) {
-      setError('Email and password are required.');
+    if (!trimmedEmail || !EMAIL_REGEX.test(trimmedEmail)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (!password || (mode === 'register' && !password.trim())) {
+      setError('Password is required.');
+      return;
+    }
+    if (mode === 'register' && password.length < 4) {
+      setError('Password must be at least 4 characters.');
       return;
     }
 
@@ -72,7 +99,7 @@ export function AuthPage() {
         });
 
         if (result.hasToken) {
-          setAuthSession(result);
+          setAuthSession(result, '/profile');
           navigate('/profile', { replace: true });
         } else {
           setMode('login');
@@ -88,9 +115,9 @@ export function AuthPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-indigo-50/40 to-slate-100 px-4 py-10">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-lg shadow-slate-200/60">
-        <div className="mb-6 flex flex-col items-center text-center">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-indigo-50/40 to-slate-100 px-4 py-6">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 sm:p-7 shadow-lg shadow-slate-200/60">
+        <div className="mb-5 flex flex-col items-center text-center">
           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm">
             <GraduationCap className="h-6 w-6" />
           </div>
@@ -136,7 +163,7 @@ export function AuthPage() {
           />
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           {mode === 'register' && (
             <div>
               <label
@@ -194,7 +221,7 @@ export function AuthPage() {
                 id="auth-password"
                 type="password"
                 required
-                minLength={4}
+                minLength={mode === 'register' ? 4 : undefined}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"

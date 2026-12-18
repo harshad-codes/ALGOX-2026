@@ -49,6 +49,14 @@ axiosClient.interceptors.response.use(
 
     if (status === 401 && !isPublicAuthRequest) {
       clearAuthSession();
+      try {
+        sessionStorage.setItem(
+          'auth_expired_msg',
+          'Your session expired. Please sign in again.'
+        );
+      } catch {
+        // ignore storage errors
+      }
       window.dispatchEvent(new CustomEvent('auth:unauthorized'));
     }
 

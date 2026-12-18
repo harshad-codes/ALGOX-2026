@@ -102,8 +102,8 @@ export const apiService = {
         return null;
       }
       const hasAnyValue =
-        data.marks !== undefined ||
-        data.familyIncome !== undefined ||
+        (data.marks !== undefined && data.marks !== null) ||
+        (data.familyIncome !== undefined && data.familyIncome !== null) ||
         Boolean(data.course) ||
         Boolean(data.state);
       if (!hasAnyValue) {
@@ -230,6 +230,11 @@ export const apiService = {
       remark: remark ?? '',
     });
     assertSuccess(response, 'Update application status');
-    return response.data;
+    const data = response.data && typeof response.data === 'object' ? response.data : {};
+    return {
+      ...data,
+      status: (data.status || normalizedStatus).toUpperCase(),
+      remark: data.remark ?? data.adminRemark ?? (remark ?? ''),
+    };
   },
 };
