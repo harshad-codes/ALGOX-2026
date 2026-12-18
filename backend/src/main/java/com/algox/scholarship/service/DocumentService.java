@@ -53,8 +53,8 @@ public class DocumentService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Unsupported file type. Allowed: PDF, PNG, JPG, JPEG");
         }
 
-        String contentType = file.getContentType();
-        if (contentType == null || !expectedContentTypes.contains(contentType.toLowerCase(Locale.ROOT))) {
+        String contentType = normalizeContentType(file.getContentType());
+        if (contentType == null || !expectedContentTypes.contains(contentType)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "File MIME type does not match allowed types (PDF, PNG, JPG, JPEG)");
         }
 
@@ -74,14 +74,25 @@ public class DocumentService {
         }
     }
 
+    private String normalizeContentType(String contentType) {
+        if (contentType == null) {
+            return null;
+        }
+        int semicolon = contentType.indexOf(';');
+        String baseType = semicolon >= 0 ? contentType.substring(0, semicolon) : contentType;
+        return baseType.trim().toLowerCase(Locale.ROOT);
+    }
+
     private String extractExtension(String originalFilename) {
         if (originalFilename == null) {
             return "";
         }
-        int lastDot = originalFilename.lastIndexOf('.');
-        if (lastDot < 0 || lastDot == originalFilename.length() - 1) {
+        int lastSlash = Math.max(originalFilename.lastIndexOf('/'), originalFilename.lastIndexOf('\\'));
+        String filename = lastSlash >= 0 ? originalFilename.substring(lastSlash + 1) : originalFilename;
+        int lastDot = filename.lastIndexOf('.');
+        if (lastDot < 0 || lastDot == filename.length() - 1) {
             return "";
         }
-        return originalFilename.substring(lastDot).toLowerCase(Locale.ROOT);
+        return filename.substring(lastDot).toLowerCase(Locale.ROOT);
     }
 }
