@@ -17,7 +17,7 @@ export function AdminDashboardPage() {
   const [applications, setApplications] = useState([]);
   const [remarks, setRemarks] = useState({});
   const [loading, setLoading] = useState(true);
-  const [updatingId, setUpdatingId] = useState(null);
+  const [updatingAction, setUpdatingAction] = useState(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
@@ -51,7 +51,7 @@ export function AdminDashboardPage() {
   const handleDecision = async (appId, status) => {
     setError('');
     setSuccess('');
-    setUpdatingId(appId);
+    setUpdatingAction({ id: appId, status });
 
     const remarkText = (remarks[appId] ?? '').trim();
     try {
@@ -75,7 +75,7 @@ export function AdminDashboardPage() {
     } catch (err) {
       setError(extractErrorMessage(err, `Failed to update application #${appId}.`));
     } finally {
-      setUpdatingId(null);
+      setUpdatingAction(null);
     }
   };
 
@@ -150,7 +150,9 @@ export function AdminDashboardPage() {
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
                 {applications.map((app) => {
-                  const isUpdating = updatingId === app.id;
+                  const isUpdating = updatingAction?.id === app.id;
+                  const isApproving = isUpdating && updatingAction?.status === 'APPROVED';
+                  const isRejecting = isUpdating && updatingAction?.status === 'REJECTED';
                   const studentMeta = [
                     app.marks !== null && app.marks !== undefined ? `${app.marks}%` : null,
                     app.category || null,
@@ -166,7 +168,7 @@ export function AdminDashboardPage() {
                         #{app.id}
                       </td>
 
-                      <td className="px-4 py-4">
+                      <td className="min-w-[180px] px-4 py-4">
                         <div className="font-semibold text-slate-900">
                           {app.studentName}
                         </div>
@@ -183,7 +185,7 @@ export function AdminDashboardPage() {
                         )}
                       </td>
 
-                      <td className="px-4 py-4">
+                      <td className="min-w-[180px] px-4 py-4">
                         <div className="font-medium text-slate-900">
                           {app.scholarshipName}
                         </div>
@@ -192,6 +194,12 @@ export function AdminDashboardPage() {
                             {app.scholarshipProvider}
                           </div>
                         )}
+                        {app.scholarshipAmount !== null &&
+                          app.scholarshipAmount !== undefined && (
+                            <div className="text-xs font-medium text-emerald-700">
+                              ₹{Number(app.scholarshipAmount).toLocaleString('en-IN')}
+                            </div>
+                          )}
                       </td>
 
                       <td className="whitespace-nowrap px-4 py-4">
@@ -233,7 +241,7 @@ export function AdminDashboardPage() {
                               disabled={isUpdating}
                               className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
                             >
-                              {isUpdating ? (
+                              {isApproving ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                               ) : (
                                 <Check className="h-3.5 w-3.5" />
@@ -247,7 +255,7 @@ export function AdminDashboardPage() {
                               disabled={isUpdating}
                               className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
                             >
-                              {isUpdating ? (
+                              {isRejecting ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                               ) : (
                                 <X className="h-3.5 w-3.5" />

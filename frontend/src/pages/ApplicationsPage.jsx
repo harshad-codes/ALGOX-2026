@@ -15,6 +15,14 @@ import { extractErrorMessage } from '../utils/errorUtils';
 import { StatusBadge } from '../components/StatusBadge';
 import { StateBanner } from '../components/StateBanner';
 
+const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+
+function formatFileSize(bytes) {
+  if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export function ApplicationsPage() {
   const [searchParams] = useSearchParams();
   const initialScholarshipId = searchParams.get('scholarshipId') || '';
@@ -123,6 +131,10 @@ export function ApplicationsPage() {
       setError('The selected file is empty. Please choose a valid supporting document.');
       return;
     }
+    if (selectedFile && selectedFile.size > MAX_FILE_SIZE_BYTES) {
+      setError('The selected file exceeds the 10 MB limit. Please upload a smaller file.');
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -224,9 +236,10 @@ export function ApplicationsPage() {
                 <select
                   id="apply-scholarship"
                   required
+                  disabled={submitting}
                   value={selectedScholarshipId}
                   onChange={(e) => setSelectedScholarshipId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 disabled:bg-slate-50"
                 >
                   {eligibleScholarships.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -237,27 +250,31 @@ export function ApplicationsPage() {
               </div>
 
               <div>
-                <label
-                  htmlFor="apply-document"
-                  className="mb-1.5 block text-sm font-medium text-slate-700"
-                >
+                <span className="mb-1.5 block text-sm font-medium text-slate-700">
                   Supporting Document (1 file)
-                </label>
+                </span>
                 <label
                   htmlFor="apply-document"
-                  className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-5 text-center transition hover:border-indigo-400 hover:bg-indigo-50/30"
+                  className={`flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-5 text-center transition ${
+                    submitting
+                      ? 'cursor-not-allowed opacity-60'
+                      : 'cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/30'
+                  }`}
                 >
                   <Upload className="mb-2 h-6 w-6 text-indigo-600" />
                   <span className="text-sm font-medium text-slate-700">
                     {selectedFile ? selectedFile.name : 'Choose PDF or image file'}
                   </span>
                   <span className="mt-1 text-xs text-slate-400">
-                    Uploaded via /api/documents before submission
+                    {selectedFile
+                      ? `${formatFileSize(selectedFile.size)} · Ready to upload via /api/documents`
+                      : 'Max 10 MB · Uploaded via /api/documents before submission'}
                   </span>
                   <input
                     ref={fileInputRef}
                     id="apply-document"
                     type="file"
+                    disabled={submitting}
                     accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
                     onChange={handleFileChange}
                     className="sr-only"
@@ -375,7 +392,11 @@ export function ApplicationsPage() {
 
                   <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700">
                     <span className="font-semibold text-slate-600">Admin Remark: </span>
-                    {app.remark ? app.remark : 'Pending review'}
+                    {app.remark
+                      ? app.remark
+                      : app.status === 'PENDING'
+                        ? 'Pending review'
+                        : 'No remark provided'}
                   </div>
 
                   {app.documentUrl && (

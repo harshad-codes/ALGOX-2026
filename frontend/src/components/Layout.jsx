@@ -29,9 +29,9 @@ export function Layout() {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-3 sm:px-6 lg:px-8">
+          <div className="order-1 flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
               <GraduationCap className="h-5 w-5" />
             </div>
             <div>
@@ -44,7 +44,7 @@ export function Layout() {
             </div>
           </div>
 
-          <nav className="flex flex-wrap items-center gap-1.5">
+          <nav className="order-3 flex w-full flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5 md:order-2 md:w-auto md:border-0 md:pt-0">
             {isStudent && (
               <>
                 <NavLink to="/profile" className={navLinkClass}>
@@ -69,14 +69,14 @@ export function Layout() {
             )}
           </nav>
 
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5">
+          <div className="order-2 flex items-center gap-2 sm:gap-3 md:order-3">
+            <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1.5 sm:px-3">
               {isAdmin ? (
-                <ShieldCheck className="h-4 w-4 text-amber-600" />
+                <ShieldCheck className="h-4 w-4 shrink-0 text-amber-600" />
               ) : (
-                <UserCircle className="h-4 w-4 text-indigo-600" />
+                <UserCircle className="h-4 w-4 shrink-0 text-indigo-600" />
               )}
-              <span className="text-sm font-medium text-slate-800">
+              <span className="max-w-[110px] truncate text-sm font-medium text-slate-800 sm:max-w-[160px]">
                 {user?.name || 'User'}
               </span>
               <span
@@ -93,7 +93,8 @@ export function Layout() {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+              aria-label="Sign out"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-100 hover:text-slate-900 sm:px-3 cursor-pointer"
             >
               <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">Sign out</span>

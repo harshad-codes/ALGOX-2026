@@ -103,7 +103,17 @@ export function ScholarshipsPage() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-500">
+            <span>
+              Showing {scholarships.length} scholarship{scholarships.length === 1 ? '' : 's'}
+            </span>
+            <span className="text-emerald-700">
+              {scholarships.filter((s) => s.eligible).length} eligible for your profile
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {scholarships.map((item) => (
             <div
               key={item.id}
@@ -123,7 +133,7 @@ export function ScholarshipsPage() {
                 <div className="space-y-2 text-sm text-slate-600">
                   <div className="flex items-center gap-2">
                     <Building2 className="h-4 w-4 shrink-0 text-slate-400" />
-                    <span>{item.provider}</span>
+                    <span>{item.provider || 'Provider not specified'}</span>
                   </div>
                   <div className="flex items-center gap-2 font-medium text-slate-800">
                     <IndianRupee className="h-4 w-4 shrink-0 text-emerald-600" />
@@ -131,7 +141,7 @@ export function ScholarshipsPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4 shrink-0 text-slate-400" />
-                    <span>Deadline: {item.deadline}</span>
+                    <span>Deadline: {item.deadline || 'Not specified'}</span>
                   </div>
                 </div>
 
@@ -160,6 +170,7 @@ export function ScholarshipsPage() {
               )}
             </div>
           ))}
+          </div>
         </div>
       )}
     </div>

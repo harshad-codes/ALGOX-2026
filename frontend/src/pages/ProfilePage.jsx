@@ -168,7 +168,7 @@ export function ProfilePage() {
                   htmlFor="profile-marks"
                   className="mb-1.5 block text-sm font-medium text-slate-700"
                 >
-                  Marks (%)
+                  Marks (0–100%)
                 </label>
                 <input
                   id="profile-marks"
@@ -177,10 +177,11 @@ export function ProfilePage() {
                   min="0"
                   max="100"
                   required
+                  disabled={saving}
                   value={form.marks}
                   onChange={handleChange('marks')}
                   placeholder="e.g. 85"
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 disabled:bg-slate-50"
                 />
               </div>
 
@@ -195,12 +196,13 @@ export function ProfilePage() {
                   id="profile-income"
                   type="number"
                   min="0"
-                  step="1"
+                  step="any"
                   required
+                  disabled={saving}
                   value={form.familyIncome}
                   onChange={handleChange('familyIncome')}
                   placeholder="e.g. 200000"
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 disabled:bg-slate-50"
                 />
               </div>
 
@@ -214,9 +216,10 @@ export function ProfilePage() {
                 <select
                   id="profile-category"
                   required
+                  disabled={saving}
                   value={form.category}
                   onChange={handleChange('category')}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 disabled:bg-slate-50"
                 >
                   {categoryChoices.map((cat) => (
                     <option key={cat} value={cat}>
@@ -237,10 +240,11 @@ export function ProfilePage() {
                   id="profile-course"
                   type="text"
                   required
+                  disabled={saving}
                   value={form.course}
                   onChange={handleChange('course')}
                   placeholder="e.g. CSE"
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 disabled:bg-slate-50"
                 />
               </div>
 
@@ -255,10 +259,11 @@ export function ProfilePage() {
                   id="profile-state"
                   type="text"
                   required
+                  disabled={saving}
                   value={form.state}
                   onChange={handleChange('state')}
                   placeholder="e.g. Tamil Nadu"
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 disabled:bg-slate-50"
                 />
               </div>
             </div>

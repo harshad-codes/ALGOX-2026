@@ -132,8 +132,9 @@ export function AuthPage({ initialMode = 'login' }) {
         <div className="mb-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
           <button
             type="button"
+            disabled={loading}
             onClick={() => switchMode('login')}
-            className={`rounded-lg py-2 text-sm font-semibold transition cursor-pointer ${
+            className={`rounded-lg py-2 text-sm font-semibold transition cursor-pointer disabled:cursor-not-allowed ${
               mode === 'login'
                 ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
@@ -143,8 +144,9 @@ export function AuthPage({ initialMode = 'login' }) {
           </button>
           <button
             type="button"
+            disabled={loading}
             onClick={() => switchMode('register')}
-            className={`rounded-lg py-2 text-sm font-semibold transition cursor-pointer ${
+            className={`rounded-lg py-2 text-sm font-semibold transition cursor-pointer disabled:cursor-not-allowed ${
               mode === 'register'
                 ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
@@ -177,6 +179,7 @@ export function AuthPage({ initialMode = 'login' }) {
                 <input
                   id="auth-name"
                   type="text"
+                  autoComplete="name"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -199,6 +202,7 @@ export function AuthPage({ initialMode = 'login' }) {
               <input
                 id="auth-email"
                 type="email"
+                autoComplete="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -220,6 +224,7 @@ export function AuthPage({ initialMode = 'login' }) {
               <input
                 id="auth-password"
                 type="password"
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                 required
                 minLength={mode === 'register' ? 4 : undefined}
                 value={password}
