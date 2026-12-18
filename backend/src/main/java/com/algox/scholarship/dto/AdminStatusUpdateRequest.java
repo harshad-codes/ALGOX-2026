@@ -1,6 +1,7 @@
 package com.algox.scholarship.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 /**
  * Request body for updating an application's review status and optional remark.
@@ -10,6 +11,7 @@ public class AdminStatusUpdateRequest {
     @NotBlank(message = "Status is required")
     private String status;
 
+    @Size(max = 1000, message = "Remark must not exceed 1000 characters")
     private String remark;
 
     public AdminStatusUpdateRequest() {

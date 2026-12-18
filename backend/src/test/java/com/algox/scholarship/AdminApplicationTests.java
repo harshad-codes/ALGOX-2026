@@ -201,7 +201,18 @@ class AdminApplicationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[?(@.id == " + appId1 + ")].status").value("APPROVED"))
-                .andExpect(jsonPath("$[?(@.id == " + appId2 + ")].status").value("REJECTED"));
+                .andExpect(jsonPath("$[?(@.id == " + appId1 + ")].remark").value("Verified marksheet and income certificate."))
+                .andExpect(jsonPath("$[?(@.id == " + appId2 + ")].status").value("REJECTED"))
+                .andExpect(jsonPath("$[?(@.id == " + appId2 + ")].remark").value("Course mismatch for this scheme."));
+
+        // Admin listing also reflects persisted statuses and remarks
+        mockMvc.perform(get("/api/admin/applications")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == " + appId1 + ")].status").value("APPROVED"))
+                .andExpect(jsonPath("$[?(@.id == " + appId1 + ")].remark").value("Verified marksheet and income certificate."))
+                .andExpect(jsonPath("$[?(@.id == " + appId2 + ")].status").value("REJECTED"))
+                .andExpect(jsonPath("$[?(@.id == " + appId2 + ")].remark").value("Course mismatch for this scheme."));
     }
 
     @Test
@@ -232,6 +243,26 @@ class AdminApplicationTests {
                         ))))
                 .andExpect(status().isBadRequest());
 
+        // Non-numeric application ID -> 400 Bad Request
+        mockMvc.perform(patch("/api/admin/applications/abc/status")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "status", "APPROVED",
+                                "remark", "Bad path id"
+                        ))))
+                .andExpect(status().isBadRequest());
+
+        // Overlong remark (>1000 chars) -> 400 Bad Request
+        mockMvc.perform(patch("/api/admin/applications/" + appId + "/status")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "status", "approved",
+                                "remark", "r".repeat(1001)
+                        ))))
+                .andExpect(status().isBadRequest());
+
         // Nonexistent application ID -> 404 Not Found
         mockMvc.perform(patch("/api/admin/applications/999999/status")
                         .header("Authorization", "Bearer " + adminToken)
@@ -242,6 +273,17 @@ class AdminApplicationTests {
                         ))))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("Application not found"));
+
+        // Lowercase decision status normalizes cleanly to APPROVED
+        mockMvc.perform(patch("/api/admin/applications/" + appId + "/status")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "status", " approved ",
+                                "remark", "Normalized"
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED"));
     }
 
     private String loginAdmin() throws Exception {

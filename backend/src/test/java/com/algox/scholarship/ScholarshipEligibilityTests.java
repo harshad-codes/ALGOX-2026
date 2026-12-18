@@ -150,6 +150,66 @@ class ScholarshipEligibilityTests {
     }
 
     @Test
+    void eligibilityAndProfileValidationRespectExactBoundaryConditions() throws Exception {
+        Scholarship exactBoundary = new Scholarship(
+                "Boundary Merit Grant",
+                "Test Trust",
+                40000.0,
+                LocalDate.of(2027, 2, 1),
+                75.0,
+                350000.0,
+                "OBC",
+                "B.Tech",
+                "Tamil Nadu"
+        );
+
+        // Exact marks == minMarks and familyIncome == maxIncome (plus trimmed/case-insensitive text) -> eligible
+        Profile exactMatch = new Profile(1L, 75.0, 350000.0, " obc ", "b.tech", " tamil nadu ");
+        assertTrue(eligibilityService.evaluate(exactMatch, exactBoundary).eligible());
+
+        // Just below minMarks -> ineligible
+        Profile justBelowMarks = new Profile(1L, 74.99, 350000.0, "OBC", "B.Tech", "Tamil Nadu");
+        EligibilityResult belowMarksResult = eligibilityService.evaluate(justBelowMarks, exactBoundary);
+        assertFalse(belowMarksResult.eligible());
+        assertTrue(belowMarksResult.reason().contains("Marks"));
+
+        // Just above maxIncome -> ineligible
+        Profile justAboveIncome = new Profile(1L, 75.0, 350000.01, "OBC", "B.Tech", "Tamil Nadu");
+        EligibilityResult aboveIncomeResult = eligibilityService.evaluate(justAboveIncome, exactBoundary);
+        assertFalse(aboveIncomeResult.eligible());
+        assertTrue(aboveIncomeResult.reason().contains("Family income"));
+
+        // Profile PUT endpoint accepts exact 0.0 / 100.0 bounds and rejects out-of-range values
+        String token = registerAndLogin("Boundary Student", "boundary@example.com", "secret123");
+        updateProfile(token, 0.0, 0.0, "GENERAL", "B.Tech", "Kerala");
+        updateProfile(token, 100.0, 0.0, "GENERAL", "B.Tech", "Kerala");
+
+        mockMvc.perform(put("/api/profile")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "marks", -0.01,
+                                "familyIncome", 0.0,
+                                "category", "GENERAL",
+                                "course", "B.Tech",
+                                "state", "Kerala"
+                        ))))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(put("/api/profile")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "marks", 100.01,
+                                "familyIncome", 0.0,
+                                "category", "GENERAL",
+                                "course", "B.Tech",
+                                "state", "Kerala"
+                        ))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void seededDataCoversMultipleSomeAndNoEligibilityOutcomes() throws Exception {
         // Student A: eligible for 3 scholarships
         String tokenA = registerAndLogin("Aarav", "aarav@example.com", "secret123");
