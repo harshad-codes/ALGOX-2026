@@ -292,7 +292,7 @@ class BackendFoundationTests {
                 .andExpect(status().isOk())
                 .andExpect(content().bytes(pdfBytes));
 
-        // Valid PNG succeeds
+        // Valid PNG and JPG succeed
         MockMultipartFile pngFile = new MockMultipartFile(
                 "file", "income.png", "image/png", "png-bytes".getBytes());
         mockMvc.perform(multipart("/api/documents")
@@ -300,6 +300,14 @@ class BackendFoundationTests {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.documentUrl", containsString(".png")));
+
+        MockMultipartFile jpgFile = new MockMultipartFile(
+                "file", "idcard.jpg", "image/jpeg", "jpg-bytes".getBytes());
+        mockMvc.perform(multipart("/api/documents")
+                        .file(jpgFile)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.documentUrl", containsString(".jpg")));
     }
 
     @Test
@@ -317,6 +325,16 @@ class BackendFoundationTests {
                         ))))
                 .andExpect(status().isNotFound());
 
+        // Blank documentUrl returns 400
+        mockMvc.perform(post("/api/applications")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "scholarshipId", scholarshipOne.getId(),
+                                "documentUrl", "   "
+                        ))))
+                .andExpect(status().isBadRequest());
+
         // Student A submits for scholarshipOne
         mockMvc.perform(post("/api/applications")
                         .header("Authorization", "Bearer " + tokenA)
@@ -329,6 +347,17 @@ class BackendFoundationTests {
                 .andExpect(jsonPath("$.status").value("SUBMITTED"))
                 .andExpect(jsonPath("$.scholarshipName").value("Merit Excellence Award"))
                 .andExpect(jsonPath("$.createdAt").isNotEmpty());
+
+        // Student A can submit for a different scholarship (scholarshipTwo)
+        mockMvc.perform(post("/api/applications")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "scholarshipId", scholarshipTwo.getId(),
+                                "documentUrl", "http://localhost:8080/uploads/a-second.pdf"
+                        ))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("SUBMITTED"));
 
         // Duplicate submission by Student A for scholarshipOne returns 409
         mockMvc.perform(post("/api/applications")
@@ -351,13 +380,15 @@ class BackendFoundationTests {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("SUBMITTED"));
 
-        // Student A only sees Student A's application
+        // Student A only sees Student A's 2 applications
         mockMvc.perform(get("/api/applications")
                         .header("Authorization", "Bearer " + tokenA))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].scholarshipName").value("Merit Excellence Award"))
-                .andExpect(jsonPath("$[0].status").value("SUBMITTED"))
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[?(@.scholarshipId == " + scholarshipOne.getId() + ")].scholarshipName")
+                        .value("Merit Excellence Award"))
+                .andExpect(jsonPath("$[?(@.scholarshipId == " + scholarshipOne.getId() + ")].status")
+                        .value("SUBMITTED"))
                 .andExpect(jsonPath("$[0].remark").value(nullValue()));
 
         // Student B only sees Student B's application
